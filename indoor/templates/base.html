@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <title>Perfect Plants</title>
+    <link
+      rel="stylesheet"
+      href="/static/styles.css"
+    />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-content">
+        <div class="header-text">
+          <div class="logo">🌿 Perfect Plants</div>
+          <p>Find the perfect indoor plants for your conditions</p>
+        </div>
+        <button type="button" id="theme-toggle" class="icon-button" aria-label="Toggle dark theme">
+          🌙
+        </button>
+      </div>
+    </header>
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+    <script>
+      (function() {
+        const toggleBtn = document.getElementById('theme-toggle');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const storedPreference = localStorage.getItem('theme');
+        const body = document.body;
+
+        if (storedPreference === 'dark' || (!storedPreference && prefersDark)) {
+          body.classList.add('theme-dark');
+        }
+
+        toggleBtn?.addEventListener('click', () => {
+          body.classList.toggle('theme-dark');
+          const mode = body.classList.contains('theme-dark') ? 'dark' : 'light';
+          localStorage.setItem('theme', mode);
+        });
+      })();
+    </script>
+  </body>
+</html>

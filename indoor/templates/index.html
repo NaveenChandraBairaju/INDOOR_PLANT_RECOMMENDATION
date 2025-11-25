@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="layout">
+  <section class="panel">
+    <h2>Your Space Details</h2>
+    <form method="post" class="form">
+      <div class="field">
+        <label for="space_type">Space Type</label>
+        <select name="space_type" id="space_type">
+          {% for space in space_types %}
+          <option value="{{ space }}" {% if space == conditions.space_type %}selected{% endif %}>
+            {{ space|replace('-', ' ')|title }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="room_type">Room Type</label>
+        <select name="room_type" id="room_type">
+          {% for room in room_types %}
+          <option value="{{ room }}" {% if room == conditions.room_type %}selected{% endif %}>
+            {{ room|replace('-', ' ')|title }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="light">Light Level</label>
+        <select name="light" id="light">
+          {% for level in light_levels %}
+          <option value="{{ level }}" {% if level == conditions.light %}selected{% endif %}>
+            {{ level|replace('-', ' ')|title }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="humidity">Humidity Level</label>
+        <select name="humidity" id="humidity">
+          {% for level in humidity_levels %}
+          <option value="{{ level }}" {% if level == conditions.humidity %}selected{% endif %}>
+            {{ level|replace('-', ' ')|title }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="size">Available Space</label>
+        <select name="size" id="size">
+          {% for size in plant_sizes %}
+          <option value="{{ size }}" {% if size == conditions.size %}selected{% endif %}>
+            {{ size|title }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="primary-button">Find Perfect Plants</button>
+    </form>
+  </section>
+
+  <section class="panel results">
+    {% if recommendations %}
+    <h2>Top Recommendations ({{ recommendations|length }})</h2>
+    <div class="model-info">
+      <span>Adaptive model · {{ model_epochs }} training epochs</span>
+      <span>Optimizing for {{ conditions.space_type|replace('-', ' ')|title }} → {{ conditions.room_type|replace('-', ' ')|title }}</span>
+    </div>
+    <p class="results-note">We balance environment fit with the trained space/room profiles so each scenario highlights truly resilient plants.</p>
+    <div class="cards">
+      {% for plant in recommendations %}
+      <article class="card space-{{ conditions.space_type }} room-{{ conditions.room_type }}">
+        {% if plant.image %}
+        <img src="{{ plant.image }}" alt="{{ plant.name }}" loading="lazy" />
+        {% else %}
+        <div class="card-placeholder" aria-label="Image unavailable">
+          <span>Image coming soon</span>
+        </div>
+        {% endif %}
+        <div class="card-body">
+          <div class="match-badge {% if plant.rank == 1 %}top{% endif %}">
+            {% if plant.rank == 1 %}Top Match · {% endif %}{{ plant.match_label }} ({{ plant.match_percent }}%)
+          </div>
+          <div class="room-chip room-{{ conditions.room_type }}">
+            {{ conditions.room_type|replace('-', ' ')|title }}
+          </div>
+          <h3>{{ plant.name }}</h3>
+          {% if plant.benefits %}
+          <div class="benefits">
+            {% for benefit in plant.benefits %}
+            <span class="benefit-chip">{{ benefit.description }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <p>{{ plant.description }}</p>
+          <div class="env-chip">Env Fit: {{ plant.env_score }}%</div>
+          <div class="care">
+            <strong>Care Instructions:</strong>
+            <ul>
+              {% for tip in plant.care_instructions %}
+              <li>{{ tip }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <button type="button" class="card-pdf-btn" data-plant-id="{{ plant.id }}" aria-label="Save {{ plant.name }} as PDF" title="Save as PDF">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="icon">🌱</div>
+      <h3>Ready to find your perfect plant?</h3>
+      <p>Fill in the form to get recommendations tailored to your space.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="room-types-data" type="application/json">
+  {{ room_types_by_space | tojson | safe }}
+</script>
+<script>
+  const dataScript = document.getElementById('room-types-data');
+  const roomTypesBySpace = dataScript ? JSON.parse(dataScript.textContent) : {};
+  const spaceSelect = document.getElementById('space_type');
+  const roomSelect = document.getElementById('room_type');
+
+  spaceSelect?.addEventListener('change', (event) => {
+    const selected = event.target.value;
+    const rooms = roomTypesBySpace[selected] || [];
+    roomSelect.innerHTML = '';
+    rooms.forEach((room) => {
+      const option = document.createElement('option');
+      option.value = room;
+      option.textContent = room.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      roomSelect.appendChild(option);
+    });
+  });
+
+  document.querySelectorAll('.card-pdf-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const card = this.closest('.card');
+      if (!card) return;
+      
+      const originalDisplay = document.querySelectorAll('.card').forEach(c => {
+        if (c !== card) c.style.display = 'none';
+      });
+      
+      window.print();
+      
+      setTimeout(() => {
+        document.querySelectorAll('.card').forEach(c => {
+          c.style.display = '';
+        });
+      }, 100);
+    });
+  });
+</script>
+{% endblock %}
+
